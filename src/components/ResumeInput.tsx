@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { FileText, Upload, Keyboard, ArrowRight } from "lucide-react";
+import { FileText, Upload, Keyboard, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import * as pdfjsLib from "pdfjs-dist";
+import mammoth from "mammoth";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`;
 
 type InputMode = "paste" | "upload" | null;
 
@@ -10,22 +14,58 @@ interface ResumeInputProps {
   onSubmit: (text: string) => void;
 }
 
+async function extractPdfText(file: File): Promise<string> {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pages: string[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    pages.push(content.items.map((item: any) => item.str).join(" "));
+  }
+  return pages.join("\n");
+}
+
+async function extractDocxText(file: File): Promise<string> {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  return result.value;
+}
+
 export function ResumeInput({ onSubmit }: ResumeInputProps) {
   const [mode, setMode] = useState<InputMode>(null);
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
+  const [parsing, setParsing] = useState(false);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const content = ev.target?.result as string;
+    setParsing(true);
+
+    try {
+      let content: string;
+      const ext = file.name.toLowerCase().split(".").pop();
+
+      if (ext === "pdf") {
+        content = await extractPdfText(file);
+      } else if (ext === "docx") {
+        content = await extractDocxText(file);
+      } else {
+        content = await file.text();
+      }
+
       setText(content);
       setMode("paste");
-    };
-    reader.readAsText(file);
+    } catch (err) {
+      console.error("File parsing error:", err);
+      setText("");
+      setFileName("Error parsing file. Try pasting text instead.");
+      setMode("paste");
+    } finally {
+      setParsing(false);
+    }
   };
 
   return (
@@ -51,10 +91,10 @@ export function ResumeInput({ onSubmit }: ResumeInputProps) {
               <label className="flex flex-col items-center gap-2 rounded-lg border border-border p-4 transition-colors hover:border-primary hover:bg-primary/5 cursor-pointer">
                 <Upload className="h-5 w-5 text-primary" />
                 <span className="text-sm font-medium text-foreground">Upload File</span>
-                <span className="text-[11px] text-muted-foreground">.txt, .md supported</span>
+                <span className="text-[11px] text-muted-foreground">.pdf, .docx, .txt</span>
                 <input
                   type="file"
-                  accept=".txt,.md,.text"
+                  accept=".pdf,.docx,.txt,.md,.text"
                   className="hidden"
                   onChange={handleFileUpload}
                 />
@@ -63,7 +103,14 @@ export function ResumeInput({ onSubmit }: ResumeInputProps) {
           </div>
         )}
 
-        {mode === "paste" && (
+        {parsing && (
+          <div className="flex items-center justify-center gap-2 py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="text-sm text-muted-foreground">Parsing file...</span>
+          </div>
+        )}
+
+        {mode === "paste" && !parsing && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
