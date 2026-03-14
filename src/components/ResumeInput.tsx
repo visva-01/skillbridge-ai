@@ -91,7 +91,7 @@ export function ResumeInput({ onSubmit }: ResumeInputProps) {
               <label className="flex flex-col items-center gap-2 rounded-lg border border-border p-4 transition-colors hover:border-primary hover:bg-primary/5 cursor-pointer">
                 <Upload className="h-5 w-5 text-primary" />
                 <span className="text-sm font-medium text-foreground">Upload File</span>
-                <span className="text-[11px] text-muted-foreground">.txt, .md supported</span>
+                <span className="text-[11px] text-muted-foreground">.pdf, .docx, .txt</span>
                 <input
                   type="file"
                   accept=".txt,.md,.text"
