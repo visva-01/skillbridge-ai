@@ -94,7 +94,7 @@ export function ResumeInput({ onSubmit }: ResumeInputProps) {
                 <span className="text-[11px] text-muted-foreground">.pdf, .docx, .txt</span>
                 <input
                   type="file"
-                  accept=".txt,.md,.text"
+                  accept=".pdf,.docx,.txt,.md,.text"
                   className="hidden"
                   onChange={handleFileUpload}
                 />
