@@ -103,7 +103,14 @@ export function ResumeInput({ onSubmit }: ResumeInputProps) {
           </div>
         )}
 
-        {mode === "paste" && (
+        {parsing && (
+          <div className="flex items-center justify-center gap-2 py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            <span className="text-sm text-muted-foreground">Parsing file...</span>
+          </div>
+        )}
+
+        {mode === "paste" && !parsing && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
